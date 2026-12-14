@@ -7,7 +7,7 @@
     #mangohud
     eden
     rclone # for syncing game saves from saves server
-    (retroarch.withCores (cores: with cores; [
+    /*(retroarch.withCores (cores: with cores; [
       melondsds       # Nintendo DS
       gambatte        # Game Boy / Game Boy Color
       mgba            # Game Boy Advance
@@ -19,10 +19,10 @@
       fbneo           # Arcade (FinalBurn Neo)
       mame2003        # Arcade (MAME 2003)
     ]))
-    cemu
+    cemu*/
   ];
 
-  home.file.".config/retroarch/shaders/shaders_slang" = {
+  /*home.file.".config/retroarch/shaders/shaders_slang" = {
     source = "${pkgs.libretro-shaders-slang}/share/libretro/shaders/shaders_slang";
-  };
+  };*/
 }
