@@ -204,6 +204,29 @@ Or pick a specific generation from the systemd-boot menu at boot time.
 2. If the feature has a `user.nix`, import it under `home-manager.users.<name>.imports`.
 3. Rebuild.
 
+## Gaming Mode (Jovian-NixOS)
+
+`features/apps/jovian/system.nix` adds the Steam Deck UI as an opt-in, manually
+launched session. It does not change the default login. Enable it per host:
+
+```nix
+imports = [ ../../features/apps/jovian/system.nix ];
+custom.jovian.enable = true;
+custom.jovian.user = "hector";
+```
+
+After a rebuild, log out and pick **Gaming Mode** in SDDM, or run
+`start-gamescope-session` from a TTY. "Switch to Desktop" only closes Steam in
+this mode. To return, log out and pick Plasma.
+
+Gaming Mode runs on the AMD iGPU and prefers an external display over the laptop
+panel. On `g14-laptop` only the **left USB-C** port is wired to the iGPU, so connect
+a TV there (USB-C to HDMI adapter). HDMI and the right USB-C are wired to the NVIDIA
+dGPU and won't show up in Gaming Mode; use Steam Big Picture in Plasma for those.
+Running gamescope on the dGPU was tried and dropped: with the proprietary driver,
+nvidia-drm rejected its display setups ("Failed to initialize semaphore for plane
+fence") and frames timed out ("Flip event timeout").
+
 ## Hardware Quirks
 
 ### External USB webcam "blinking" feed (`g14-laptop`)

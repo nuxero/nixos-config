@@ -11,6 +11,11 @@
     # against its own pinned nixpkgs-unstable, so omitting `follows` lets us pull
     # prebuilt binaries from their binary cache instead of rebuilding locally.
     llm-agents.url = "github:numtide/llm-agents.nix";
+    # Steam Deck UI (Gaming Mode) for non-Deck hardware; see features/apps/jovian
+    jovian = {
+      url = "github:Jovian-Experiments/Jovian-NixOS";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";

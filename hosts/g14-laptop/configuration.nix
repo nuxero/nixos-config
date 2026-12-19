@@ -18,6 +18,7 @@
     ../../features/desktop/plymouth/system.nix
     ../../features/apps/audio-production/system.nix
     ../../features/apps/gaming/system.nix
+    ../../features/apps/jovian/system.nix
     ../../features/apps/work-dev/system.nix
     ../../features/apps/webdav/system.nix
   ];
@@ -73,6 +74,12 @@
     SUBSYSTEM=="usb", ATTR{idVendor}=="0955", MODE="0666"
     SUBSYSTEM=="video4linux", ATTRS{idVendor}=="6210", ATTRS{idProduct}=="e904", RUN+="${pkgs.v4l-utils}/bin/v4l2-ctl -d $devnode --set-ctrl focus_automatic_continuous=0,focus_absolute=150"
   '';
+
+  # Steam Deck UI "Gaming Mode" session (pick it in SDDM). Runs on the AMD iGPU:
+  # external displays only work on the LEFT USB-C port. HDMI and the right USB-C
+  # are wired to the NVIDIA dGPU; use Steam Big Picture in Plasma for those.
+  custom.jovian.enable = true;
+  custom.jovian.user = "hector";
 
   # 1Password polkit access
   custom.work-dev.polkitOwners = [ "hector" ];
