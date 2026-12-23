@@ -75,6 +75,19 @@
     SUBSYSTEM=="video4linux", ATTRS{idVendor}=="6210", ATTRS{idProduct}=="e904", RUN+="${pkgs.v4l-utils}/bin/v4l2-ctl -d $devnode --set-ctrl focus_automatic_continuous=0,focus_absolute=150"
   '';
 
+  # BlueZ with a RoleSwitch option (patch not yet upstream). With the audio
+  # plugins loaded, BlueZ asks to become Central when accepting every incoming
+  # BR/EDR connection, and the Hori "Lic Pro Controller" firmware then fails to
+  # reconnect (auth failure 0x05 / drop ~300 ms after connect). RoleSwitch =
+  # false makes the host stay Peripheral on accept; the controller switches
+  # roles itself afterwards. Tested 10/10 reconnects, A2DP/AVRCP still work.
+  # Drop the override once a BlueZ release includes the option.
+  # Details: ~/Projects/linux/fixes/bluez-upstream-fix.md
+  hardware.bluetooth.package = pkgs.bluez.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ../../patches/bluez-roleswitch.patch ];
+  });
+  hardware.bluetooth.settings.General.RoleSwitch = false;
+
   # Steam Deck UI "Gaming Mode" session (pick it in SDDM). Runs on the AMD iGPU:
   # external displays only work on the LEFT USB-C port. HDMI and the right USB-C
   # are wired to the NVIDIA dGPU; use Steam Big Picture in Plasma for those.

@@ -1,0 +1,124 @@
+From ded3f6496b1241c33792a95ee93a66ad8e1de9aa Mon Sep 17 00:00:00 2001
+From: Hector Zelaya <hector@hectorzelaya.dev>
+Date: Wed, 23 Dec 2026 10:14:28 -0600
+Subject: [PATCH 1/2] main.conf: Add RoleSwitch option
+
+Add a [General] RoleSwitch option, defaulting to true, which will control
+whether profile listening sockets request the Central role when
+accepting incoming BR/EDR connections.
+
+The kernel combines the role switch flag of all L2CAP listeners per
+adapter, so the option affects every incoming connection and not only
+the audio ones. Some HID devices fail to reconnect when the host
+requests a role switch while accepting the connection.
+---
+ src/btd.h     | 1 +
+ src/main.c    | 4 ++++
+ src/main.conf | 8 ++++++++
+ 3 files changed, 13 insertions(+)
+
+diff --git a/src/btd.h b/src/btd.h
+index 45d107434..90e5e111c 100644
+--- a/src/btd.h
++++ b/src/btd.h
+@@ -157,6 +157,7 @@ struct btd_opts {
+ 	bool		experimental;
+ 	bool		testing;
+ 	bool		filter_discoverable;
++	bool		role_switch;
+ 	struct queue	*kernel;
+ 
+ 	uint16_t	did_source;
+diff --git a/src/main.c b/src/main.c
+index d7b878f69..b86c88bb2 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -92,6 +92,7 @@ static const char *supported_options[] = {
+ 	"KernelExperimental",
+ 	"RemoteNameRequestRetryDelay",
+ 	"FilterDiscoverable",
++	"RoleSwitch",
+ 	NULL
+ };
+ 
+@@ -1134,6 +1135,8 @@ static void parse_general(GKeyFile *config)
+ 					0, UINT32_MAX);
+ 	parse_config_bool(config, "General", "FilterDiscoverable",
+ 						&btd_opts.filter_discoverable);
++	parse_config_bool(config, "General", "RoleSwitch",
++						&btd_opts.role_switch);
+ }
+ 
+ static void parse_gatt_cache(GKeyFile *config)
+@@ -1505,6 +1508,7 @@ static void init_defaults(void)
+ 	btd_opts.name_request_retry_delay = DEFAULT_NAME_REQUEST_RETRY_DELAY;
+ 	btd_opts.secure_conn = SC_ON;
+ 	btd_opts.filter_discoverable = true;
++	btd_opts.role_switch = true;
+ 
+ 	btd_opts.defaults.num_entries = 0;
+ 	btd_opts.defaults.br.page_scan_type = 0xFFFF;
+diff --git a/src/main.conf b/src/main.conf
+index 063e68532..bd35d2268 100644
+--- a/src/main.conf
++++ b/src/main.conf
+@@ -157,6 +157,14 @@
+ # some stacks) or when testing bad/unintended behavior.
+ #FilterDiscoverable = true
+ 
++# Request the Central role (role switch) when accepting incoming BR/EDR
++# connections on profile listening sockets (A2DP/AVDTP, AVRCP/AVCTP).
++# Some HID devices fail to reconnect when the host requests a role switch
++# while accepting the connection. Because the kernel applies this per
++# adapter, it affects all incoming connections, not only audio ones.
++# Defaults to true
++#RoleSwitch = true
++
+ [BR]
+ # The following values are used to load default adapter parameters for BR/EDR.
+ # BlueZ loads the values into the kernel before the adapter is powered if the
+-- 
+2.56.1
+
+
+From 1b4bdd65ba72e95790580d1a30f87e11aaf74771 Mon Sep 17 00:00:00 2001
+From: Hector Zelaya <hector@hectorzelaya.dev>
+Date: Wed, 23 Dec 2026 10:14:35 -0600
+Subject: [PATCH 2/2] audio: Use RoleSwitch option for A2DP and AVRCP listeners
+
+Honor the RoleSwitch setting when registering the AVDTP and AVCTP
+listening sockets instead of always requesting the Central role.
+---
+ profiles/audio/a2dp.c  | 2 +-
+ profiles/audio/avrcp.c | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/profiles/audio/a2dp.c b/profiles/audio/a2dp.c
+index d4d100986..15387c8b1 100644
+--- a/profiles/audio/a2dp.c
++++ b/profiles/audio/a2dp.c
+@@ -2867,7 +2867,7 @@ static bool a2dp_server_listen(struct a2dp_server *server)
+ 				BT_IO_OPT_PSM, AVDTP_PSM,
+ 				BT_IO_OPT_MODE, mode,
+ 				BT_IO_OPT_SEC_LEVEL, BT_IO_SEC_MEDIUM,
+-				BT_IO_OPT_CENTRAL, true,
++				BT_IO_OPT_CENTRAL, btd_opts.role_switch,
+ 				/* Set Input MTU to 0 for auto-tune attempt */
+ 				BT_IO_OPT_IMTU, 0,
+ 				BT_IO_OPT_INVALID);
+diff --git a/profiles/audio/avrcp.c b/profiles/audio/avrcp.c
+index 4ccd1f784..c324fca16 100644
+--- a/profiles/audio/avrcp.c
++++ b/profiles/audio/avrcp.c
+@@ -4685,7 +4685,7 @@ static struct avrcp_server *avrcp_server_register(struct btd_adapter *adapter)
+ 	struct avrcp_server *server;
+ 	bool browsing;
+ 
+-	if (avctp_register(adapter, TRUE, &browsing) < 0)
++	if (avctp_register(adapter, btd_opts.role_switch, &browsing) < 0)
+ 		return NULL;
+ 
+ 	server = g_new0(struct avrcp_server, 1);
+-- 
+2.56.1
+
